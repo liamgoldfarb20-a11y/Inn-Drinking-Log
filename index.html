@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>siplog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f7f6f3;
+      --text: #1a1a1a;
+      --text-secondary: #888;
+      --border: rgba(0,0,0,0.1);
+      --border-secondary: rgba(0,0,0,0.18);
+      --accent: #D85A30;
+      --accent-light: #FAECE7;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a;
+        --bg-secondary: #242424;
+        --text: #f0ede8;
+        --text-secondary: #888;
+        --border: rgba(255,255,255,0.1);
+        --border-secondary: rgba(255,255,255,0.18);
+        --accent-light: #3a1f14;
+      }
+    }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    #app { width: 100%; max-width: 480px; }
+
+    .logo {
+      font-family: 'Fraunces', serif;
+      font-size: 28px;
+      font-weight: 300;
+      letter-spacing: -0.5px;
+      margin-bottom: 2rem;
+    }
+    .logo em { font-style: italic; color: var(--accent); }
+
+    .card {
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type=email], input[type=password], input[type=text] {
+      width: 100%;
+      background: var(--bg);
+      border: 0.5px solid var(--border-secondary);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 1rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus { border-color: var(--accent); }
+
+    .btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: var(--radius-md);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-primary { background: var(--accent); color: #fff; }
+
+    .toggle-link {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-top: 1rem;
+      cursor: pointer;
+    }
+    .toggle-link span { color: var(--accent); text-decoration: underline; }
+
+    .error-msg {
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      padding: 8px 10px;
+      background: var(--accent-light);
+      border-radius: var(--radius-md);
+      display: none;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 1.25rem;
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+    }
+    .tab {
+      flex: 1;
+      padding: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      text-align: center;
+      border-radius: 6px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab.active {
+      background: var(--bg);
+      color: var(--text);
+      border: 0.5px solid var(--border);
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .welcome-name { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 300; }
+    .welcome-name em { font-style: italic; color: var(--accent); }
+
+    .user-pill {
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .big-count {
+      font-family: 'Fraunces', serif;
+      font-size: 72px;
+      font-weight: 300;
+      color: var(--accent);
+      line-height: 1;
+      text-align: center;
+      padding: 1rem 0 0.25rem;
+    }
+    .count-label {
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    .summer-progress { margin: 0.75rem 0 1.25rem; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .progress-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+    .stat-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .stat-num { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 300; }
+    .stat-lbl { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); margin-top: 2px; }
+
+    .section-title {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    .drink-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+    .drink-btn {
+      background: var(--bg);
+      border: 0.5px solid var(--border-secondary);
+      border-radius: var(--radius-md);
+      padding: 12px 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drink-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+    .drink-btn .di { font-size: 20px; display: block; margin-bottom: 4px; }
+
+    .history-list {
+      list-style: none;
+      font-size: 12px;
+      color: var(--text-secondary);
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .history-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .history-list li:last-child { border-bottom: none; }
+
+    .undo-btn {
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      font-family: 'DM Mono', monospace;
+      display: block;
+      margin: 0.5rem auto 0;
+    }
+    .undo-btn:hover { color: var(--accent); }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .lb-row:last-child { border-bottom: none; }
+    .lb-rank { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 300; color: var(--text-secondary); min-width: 24px; text-align: center; }
+    .lb-rank.gold   { color: #BA7517; }
+    .lb-rank.silver { color: #888780; }
+    .lb-rank.bronze { color: #993C1D; }
+    .lb-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 500; color: #993C1D;
+      flex-shrink: 0;
+    }
+    .lb-avatar.is-me { background: var(--accent); color: #fff; }
+    .lb-name { flex: 1; font-size: 13px; }
+    .lb-name .you-tag { font-size: 10px; color: var(--accent); margin-left: 6px; }
+    .lb-bar-wrap { flex: 2; display: flex; align-items: center; gap: 8px; }
+    .lb-bar-track { flex: 1; height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .lb-bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .lb-count { font-size: 13px; font-weight: 500; min-width: 28px; text-align: right; }
+
+    .empty-state {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="logo">sip<em>log</em></div>
+
+  <div id="auth-section">
+    <div class="card">
+      <div class="error-msg" id="error-msg"></div>
+      <div id="login-form">
+        <label>email</label>
+        <input type="email" id="email" placeholder="you@example.com" />
+        <label>password</label>
+        <input type="password" id="password" placeholder="••••••••" />
+        <button class="btn btn-primary" onclick="handleLogin()">sign in</button>
+        <div class="toggle-link">no account? <span onclick="showSignup()">sign up</span></div>
+      </div>
+      <div id="signup-form" style="display:none">
+        <label>full name</label>
+        <input type="text" id="su-name" placeholder="your full name" />
+        <label>email</label>
+        <input type="email" id="su-email" placeholder="you@example.com" />
+        <label>password</label>
+        <input type="password" id="su-password" placeholder="min 6 characters" />
+        <button class="btn btn-primary" onclick="handleSignup()">create account</button>
+        <div class="toggle-link">have an account? <span onclick="showLogin()">sign in</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-section" style="display:none">
+    <div class="header-row">
+      <div class="welcome-name" id="welcome-name"></div>
+      <div class="user-pill" onclick="signOut()">sign out →</div>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab active" id="tab-mine" onclick="switchTab('mine')">my tally</button>
+      <button class="tab" id="tab-board" onclick="switchTab('board')">leaderboard</button>
+    </div>
+
+    <div id="pane-mine">
+      <div class="card">
+        <div class="big-count" id="total-count">0</div>
+        <div class="count-label">drinks this summer</div>
+        <div class="summer-progress">
+          <div class="progress-label">
+            <span>Jun 1</span>
+            <span id="prog-pct">0% through summer</span>
+            <span>Aug 31</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-num" id="stat-today">0</div><div class="stat-lbl">today</div></div>
+          <div class="stat-card"><div class="stat-num" id="stat-week">0</div><div class="stat-lbl">this week</div></div>
+          <div class="stat-card"><div class="stat-num" id="stat-avg">0</div><div class="stat-lbl">daily avg</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">log a drink</div>
+        <div class="drink-grid">
+          <button class="drink-btn" onclick="logDrink('beer')"><span class="di">🍺</span>beer</button>
+          <button class="drink-btn" onclick="logDrink('wine')"><span class="di">🍷</span>wine</button>
+          <button class="drink-btn" onclick="logDrink('cocktail')"><span class="di">🍸</span>cocktail</button>
+          <button class="drink-btn" onclick="logDrink('shot')"><span class="di">🥃</span>shot</button>
+          <button class="drink-btn" onclick="logDrink('cider')"><span class="di">🍻</span>cider</button>
+          <button class="drink-btn" onclick="logDrink('other')"><span class="di">🥤</span>other</button>
+        </div>
+        <button class="undo-btn" id="undo-btn" onclick="undoLast()" style="display:none">undo last</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title">recent drinks</div>
+        <ul class="history-list" id="history-list">
+          <li style="justify-content:center;border:none;"><span>no drinks logged yet</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="pane-board" style="display:none">
+      <div class="card">
+        <div class="section-title">summer leaderboard</div>
+        <div id="leaderboard-list"><div class="empty-state">loading...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://ldqsbhzqnkdzpvcejvph.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkcXNiaHpxbmtkenB2Y2VqdnBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1NDA2MTAsImV4cCI6MjA5NTExNjYxMH0.TCLss3g7ih732K--rd-ArUDxwEncCp5Auz7AZXIZcbc';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const SUMMER_START = new Date('2025-06-01');
+  const SUMMER_END   = new Date('2025-08-31T23:59:59');
+  const ICONS = { beer:'🍺', wine:'🍷', cocktail:'🍸', shot:'🥃', cider:'🍻', other:'🥤' };
+
+  let currentUser = null;
+  let myDrinks = [];
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg; el.style.display = 'block';
+  }
+  function clearError() { document.getElementById('error-msg').style.display = 'none'; }
+  function showSignup() { clearError(); document.getElementById('login-form').style.display='none'; document.getElementById('signup-form').style.display='block'; }
+  function showLogin()  { clearError(); document.getElementById('signup-form').style.display='none'; document.getElementById('login-form').style.display='block'; }
+
+  async function handleSignup() {
+    clearError();
+    const name = document.getElementById('su-name').value.trim();
+    const email = document.getElementById('su-email').value.trim();
+    const password = document.getElementById('su-password').value;
+    if (!name) return showError('please enter your full name');
+    const { error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name } } });
+    if (error) showError(error.message);
+    else showError('check your email to confirm your account!');
+  }
+
+  async function handleLogin() {
+    clearError();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) showError(error.message);
+  }
+
+  async function signOut() {
+    await sb.auth.signOut();
+    currentUser = null; myDrinks = [];
+    document.getElementById('auth-section').style.display = 'block';
+    document.getElementById('main-section').style.display = 'none';
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tab-mine').classList.toggle('active', tab === 'mine');
+    document.getElementById('tab-board').classList.toggle('active', tab === 'board');
+    document.getElementById('pane-mine').style.display  = tab === 'mine'  ? 'block' : 'none';
+    document.getElementById('pane-board').style.display = tab === 'board' ? 'block' : 'none';
+    if (tab === 'board') loadLeaderboard();
+  }
+
+  function getSummerProgress() {
+    const now = new Date();
+    const total = SUMMER_END - SUMMER_START;
+    const elapsed = Math.max(0, Math.min(now - SUMMER_START, total));
+    return Math.round((elapsed / total) * 100);
+  }
+
+  function renderMyTally() {
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    const weekAgo = new Date(now - 7 * 86400000).toISOString();
+    const todayCount = myDrinks.filter(d => d.logged_at.startsWith(today)).length;
+    const weekCount  = myDrinks.filter(d => d.logged_at >= weekAgo).length;
+    const daysSince  = Math.max(1, Math.floor((now - SUMMER_START) / 86400000));
+    const avg = (myDrinks.length / daysSince).toFixed(1);
+    const pct = getSummerProgress();
+
+    document.getElementById('total-count').textContent = myDrinks.length;
+    document.getElementById('stat-today').textContent  = todayCount;
+    document.getElementById('stat-week').textContent   = weekCount;
+    document.getElementById('stat-avg').textContent    = avg;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('prog-pct').textContent = pct + '% through summer';
+
+    const undoBtn = document.getElementById('undo-btn');
+    const list = document.getElementById('history-list');
+    if (myDrinks.length === 0) {
+      list.innerHTML = '<li style="justify-content:center;border:none;"><span style="color:var(--text-secondary)">no drinks logged yet</span></li>';
+      undoBtn.style.display = 'none';
+      return;
+    }
+    undoBtn.style.display = 'block';
+    list.innerHTML = myDrinks.slice(0, 20).map(d => {
+      const dt = new Date(d.logged_at);
+      const label = dt.toLocaleDateString([], { month:'short', day:'numeric' }) + ' ' + dt.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+      return `<li><span>${ICONS[d.drink_type]||'🥤'} ${d.drink_type}</span><span>${label}</span></li>`;
+    }).join('');
+  }
+
+  async function loadMyDrinks() {
+    const { data, error } = await sb.from('drinks').select('*')
+      .eq('user_id', currentUser.id)
+      .gte('logged_at', SUMMER_START.toISOString())
+      .order('logged_at', { ascending: false });
+    if (!error && data) { myDrinks = data; renderMyTally(); }
+  }
+
+  async function logDrink(type) {
+    const { data, error } = await sb.from('drinks').insert({ user_id: currentUser.id, drink_type: type }).select().single();
+    if (!error && data) { myDrinks.unshift(data); renderMyTally(); }
+  }
+
+  async function undoLast() {
+    if (!myDrinks.length) return;
+    const { error } = await sb.from('drinks').delete().eq('id', myDrinks[0].id);
+    if (!error) { myDrinks.shift(); renderMyTally(); }
+  }
+
+  async function loadLeaderboard() {
+    const lbEl = document.getElementById('leaderboard-list');
+    lbEl.innerHTML = '<div class="empty-state">loading...</div>';
+
+    const [drinksRes, profilesRes] = await Promise.all([
+      sb.from('drinks').select('user_id').gte('logged_at', SUMMER_START.toISOString()),
+      sb.from('profiles').select('id, full_name')
+    ]);
+
+    if (drinksRes.error || profilesRes.error) {
+      lbEl.innerHTML = '<div class="empty-state">could not load leaderboard</div>';
+      return;
+    }
+
+    const profileMap = {};
+    (profilesRes.data || []).forEach(p => { profileMap[p.id] = p.full_name || 'unknown'; });
+
+    const counts = {};
+    (drinksRes.data || []).forEach(d => { counts[d.user_id] = (counts[d.user_id] || 0) + 1; });
+
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const max = sorted.length ? sorted[0][1] : 1;
+
+    if (sorted.length === 0) {
+      lbEl.innerHTML = '<div class="empty-state">no drinks logged yet — be the first!</div>';
+      return;
+    }
+
+    const rankClass = ['gold', 'silver', 'bronze'];
+    lbEl.innerHTML = sorted.map(([uid, count], i) => {
+      const name = profileMap[uid] || 'unknown';
+      const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+      const isMe = uid === currentUser.id;
+      const pct = Math.round((count / max) * 100);
+      const rankC = i < 3 ? rankClass[i] : '';
+      return `<div class="lb-row">
+        <div class="lb-rank ${rankC}">${i+1}</div>
+        <div class="lb-avatar${isMe?' is-me':''}">${initials}</div>
+        <div class="lb-name">${name}${isMe?'<span class="you-tag">you</span>':''}</div>
+        <div class="lb-bar-wrap">
+          <div class="lb-bar-track"><div class="lb-bar-fill" style="width:${pct}%"></div></div>
+          <div class="lb-count">${count}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  sb.auth.onAuthStateChange((event, session) => {
+    if (session?.user) {
+      currentUser = session.user;
+      const name = currentUser.user_metadata?.full_name || currentUser.email.split('@')[0];
+      const first = name.split(' ')[0];
+      document.getElementById('welcome-name').innerHTML = `<em>summer</em> of ${first}`;
+      document.getElementById('auth-section').style.display = 'none';
+      document.getElementById('main-section').style.display = 'block';
+      loadMyDrinks();
+    }
+  });
+
+  sb.auth.getSession().then(({ data: { session } }) => {
+    if (!session) document.getElementById('auth-section').style.display = 'block';
+  });
+</script>
+</body>
+</html>
